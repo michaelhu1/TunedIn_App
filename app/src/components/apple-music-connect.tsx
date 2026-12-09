@@ -126,18 +126,39 @@ export default function AppleMusicConnect({
     return true;
   }
 
+  // Apple's sign-in failed or was closed. Ask our server whether Apple accepts its keys at
+  // all, so the message points at the real cause and not always at the person.
+  async function explainFailure(thrown: unknown): Promise<string> {
+    const detail = thrown instanceof Error ? thrown.message : typeof thrown === "string" ? thrown : "";
+    try {
+      const res = await fetch("/api/apple-music/check");
+      const check = (await res.json()) as { ok?: boolean; reason?: string; appleStatus?: number | null };
+      if (check.reason === "token_rejected") {
+        return `Apple Music is not set up correctly on TunedIn yet (Apple refused our key, code ${check.appleStatus}). This is on our side, not yours.`;
+      }
+      if (check.reason === "bad_private_key" || check.reason === "not_configured") {
+        return "Apple Music is not set up correctly on TunedIn yet. This is on our side, not yours.";
+      }
+    } catch {
+      // Fall through to the general message.
+    }
+    return `Apple Music was not connected. Approve TunedIn in Apple's window to continue.${detail ? ` (Apple said: ${detail.slice(0, 120)})` : ""}`;
+  }
+
   async function connect() {
     if (!kit.current) return;
     setBusy(true);
     setError(null);
     let token: string | null = null;
+    let thrown: unknown = null;
     try {
       // Must be the first thing after the tap: this is what opens Apple's window.
       token = await kit.current.authorize();
-    } catch {
+    } catch (err) {
+      thrown = err;
       token = null;
     }
-    if (!token) setError("Apple Music was not connected. Approve TunedIn in Apple's window to continue.");
+    if (!token) setError(await explainFailure(thrown));
     else await save(token);
     setBusy(false);
   }
