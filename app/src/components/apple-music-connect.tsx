@@ -145,6 +145,41 @@ export default function AppleMusicConnect({
     return `Apple Music was not connected. Approve TunedIn in Apple's window to continue.${detail ? ` (Apple said: ${detail.slice(0, 120)})` : ""}`;
   }
 
+  // Apple's window is a separate tab on a phone. If it shows an error, or is closed in a way
+  // Apple's script does not notice, authorize() never finishes and the button would say
+  // "Waiting for Apple..." for good. So: once the person is looking at this page again, give
+  // Apple a few seconds to report back, then stop waiting. Rejects; never resolves.
+  function cameBackWithoutAnswer(): Promise<never> {
+    return new Promise((_, reject) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let left = false;
+      const check = () => {
+        if (document.visibilityState === "hidden" || !document.hasFocus()) {
+          left = true;
+          clearTimeout(timer);
+          timer = undefined;
+        } else if (left && !timer) {
+          timer = setTimeout(() => {
+            stop();
+            reject(new Error("no answer from Apple's window"));
+          }, 4000);
+        }
+      };
+      const stop = () => {
+        document.removeEventListener("visibilitychange", check);
+        window.removeEventListener("focus", check);
+        window.removeEventListener("blur", check);
+        clearInterval(poll);
+      };
+      document.addEventListener("visibilitychange", check);
+      window.addEventListener("focus", check);
+      window.addEventListener("blur", check);
+      // Give up listening after ten minutes whatever happens.
+      const poll = setInterval(check, 1000);
+      setTimeout(stop, 10 * 60_000);
+    });
+  }
+
   async function connect() {
     if (!kit.current) return;
     setBusy(true);
@@ -153,7 +188,8 @@ export default function AppleMusicConnect({
     let thrown: unknown = null;
     try {
       // Must be the first thing after the tap: this is what opens Apple's window.
-      token = await kit.current.authorize();
+      const asked = kit.current.authorize();
+      token = await Promise.race([asked, cameBackWithoutAnswer()]);
     } catch (err) {
       thrown = err;
       token = null;
