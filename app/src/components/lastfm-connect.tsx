@@ -95,10 +95,10 @@ export default function LastfmConnect({
         </button>
       </div>
       <p className="text-xs opacity-60">
-        We read your Spotify plays through Last.fm. We only read your public Last.fm profile.
+        We read your plays through Last.fm, and only your public Last.fm profile.
       </p>
       <Link href="/connect" className="text-sm underline">
-        New to Last.fm? Follow the two-minute setup
+        New to Last.fm? Follow the short setup
       </Link>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </form>

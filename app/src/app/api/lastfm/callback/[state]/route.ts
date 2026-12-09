@@ -1,14 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/api";
+import { connectPath, parseListeningService } from "@/lib/listening-service";
 import { lastfmUsernameForToken } from "@/lib/sources/lastfm-auth";
 
 // GET /api/lastfm/callback/<state>?token=...
 // Where Last.fm sends the person back. We check the trip started in this browser, swap the
-// one-time token for their Last.fm username, and save only that username.
+// one-time token for their Last.fm username, and save only that username. They return to
+// the steps for the service they picked (the `lastfm_on` cookie set when they left).
 export async function GET(request: NextRequest, { params }: { params: Promise<{ state: string }> }) {
+  // Only one of three known words is ever accepted, so the cookie cannot send anyone elsewhere.
+  const service = parseListeningService(request.cookies.get("lastfm_on")?.value);
   const back = (result: string) => {
-    const response = NextResponse.redirect(new URL(`/connect?lastfm=${result}`, request.url));
+    // An Apple Music listener who went to Last.fm chose that route; keep them on it.
+    const extra = { lastfm: result, ...(service === "apple" ? { via: "lastfm" } : {}) };
+    const response = NextResponse.redirect(new URL(connectPath(service, extra), request.url));
     response.cookies.set("lastfm_state", "", { maxAge: 0, path: "/api/lastfm/callback" });
+    response.cookies.set("lastfm_on", "", { maxAge: 0, path: "/api/lastfm/callback" });
     return response;
   };
 
