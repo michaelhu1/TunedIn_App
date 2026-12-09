@@ -154,7 +154,7 @@ export default function AppleMusicConnect({
       {busy ? "Waiting for Apple..." : !ready && !error ? "Getting ready..." : connected ? "Connect Apple Music again" : "Connect Apple Music"}
     </button>
   ) : (
-    <Link href="/connect" className="self-start underline">
+    <Link href="/connect?on=apple&via=direct" className="self-start underline">
       {connected ? "Connect Apple Music again" : "Connect Apple Music"}
     </Link>
   );

@@ -64,7 +64,7 @@ export default async function SettingsPage() {
             {appleMusicEnabled() && (
               <p className="text-sm">
                 <span className="opacity-70">On Apple Music? </span>
-                <Link href="/connect" className="underline">
+                <Link href="/connect?on=apple&via=direct" className="underline">
                   Connect Apple Music
                 </Link>
               </p>

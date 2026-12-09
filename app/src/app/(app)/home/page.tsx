@@ -3,7 +3,6 @@ import { requireProfile } from "@/lib/auth";
 import { getChartStatus, getTopTracks } from "@/lib/charts";
 import { LIVE_MINUTES, getFriendsToday, getPendingRequestCount, timeAgo } from "@/lib/friends";
 import { getNearbyAreas } from "@/lib/nearby";
-import { appleMusicEnabled } from "@/lib/sources/apple-music-token";
 import { createClient } from "@/lib/supabase/server";
 import AutopilotSync from "@/components/autopilot-sync";
 import Avatar from "@/components/avatar";
@@ -113,7 +112,7 @@ export default async function HomePage() {
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {!connected && (
             <Link href="/connect" className="font-semibold underline">
-              {appleMusicEnabled() ? "Connect Spotify or Apple Music" : "Connect Spotify through Last.fm"}
+              Connect your music
             </Link>
           )}
           <Link href="/checkin" className="underline opacity-70">

@@ -44,6 +44,14 @@ you want it there), then redeploy.
 | `APPLE_MUSIC_KEY_ID` | The Key ID from step 2 |
 | `APPLE_MUSIC_PRIVATE_KEY` | The whole contents of the `.p8` file, including the `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` lines. Open it in a text editor and paste. |
 
+The private key never needs to be pasted anywhere but Vercel. With the
+[Vercel CLI](https://vercel.com/docs/cli) linked to the project, this sends the file
+straight from disk:
+
+```bash
+vercel env add APPLE_MUSIC_PRIVATE_KEY production < ~/Downloads/AuthKey_XXXXXXXXXX.p8
+```
+
 For local development put the same three in `app/.env.local`. A multi-line value there needs
 double quotes around it, or write it on one line with `\n` where the line breaks were.
 
@@ -54,8 +62,9 @@ double quotes around it, or write it on one line with `\n` where the line breaks
 
 ### Check it works
 
-Open **Connect your music** in the app. An Apple Music card with a **Connect Apple Music**
-button should be there. Press it, sign in with an Apple ID that has an Apple Music
+Open **Connect your music** in the app. It asks "What do you listen on?"; choose
+**Apple Music** and a **Connect Apple Music** button should be there. (Without the keys,
+that answer leads to the Last.fm steps instead.) Press it, sign in with an Apple ID that has an Apple Music
 subscription, approve, and the card should say "Apple Music connected". Play a song on Apple
 Music; it should appear on Home within a minute or two.
 
@@ -78,6 +87,9 @@ Last.fm now reads Apple Music too.
 3. **Two tokens.** Apple wants a *developer token* (identifies TunedIn; signed on the server
    from the three values above, see `apple-music-token.ts`) and the *Music User Token*
    (identifies the listener's permission).
+
+Apple Music listeners can also choose Last.fm on that screen ("Use Last.fm instead"), which
+suits people who already run a scrobbler and want their history from before connecting.
 
 One automatic source per person: connecting Apple Music disconnects Last.fm and the other
 way round, so someone who also sends Apple Music plays to Last.fm is not counted twice.
