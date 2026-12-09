@@ -1,0 +1,18 @@
+{
+  "name": "tunedin-native",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The iOS shell around the TunedIn web app (Capacitor).",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.3.8",
+    "@capacitor/ios": "^8.3.8"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.8",
+    "typescript": "^5"
+  }
+}

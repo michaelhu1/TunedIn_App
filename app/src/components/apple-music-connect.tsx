@@ -21,10 +21,27 @@ type MusicKitGlobal = {
   configure(config: { developerToken: string; app: { name: string; build: string } }): Promise<unknown>;
   getInstance(): MusicKitInstance;
 };
+
+// Inside the iPhone app there is no Apple window at all: iOS asks the question itself, for
+// the Apple ID already on the phone, and hands the same kind of token back (see
+// native/ios/App/App/AppleMusicAuthPlugin.swift). The app puts `Capacitor` on the page.
+type NativeAppleMusic = { authorize(options: { developerToken: string }): Promise<{ musicUserToken: string }> };
 declare global {
   interface Window {
     MusicKit?: MusicKitGlobal;
+    Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { AppleMusicAuth?: NativeAppleMusic } };
   }
+}
+
+function nativeAppleMusic(): NativeAppleMusic | null {
+  const cap = window.Capacitor;
+  return cap?.isNativePlatform?.() ? cap.Plugins?.AppleMusicAuth ?? null : null;
+}
+
+async function fetchDeveloperToken(): Promise<string> {
+  const res = await fetch("/api/apple-music/token");
+  if (!res.ok) throw new Error("token");
+  return ((await res.json()) as { developerToken: string }).developerToken;
 }
 
 function loadMusicKit(): Promise<MusicKitGlobal> {
@@ -83,7 +100,11 @@ export default function AppleMusicConnect({
 }) {
   const router = useRouter();
   const kit = useRef<MusicKitInstance | null>(null);
+  const isNative = useRef(false);
   const [ready, setReady] = useState(false);
+  // Set after the first paint, so the server and the browser draw the same thing first.
+  const [nativeApp, setNativeApp] = useState(false);
+  useEffect(() => setNativeApp(nativeAppleMusic() !== null), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,9 +116,16 @@ export default function AppleMusicConnect({
     let cancelled = false;
     (async () => {
       try {
-        const [MusicKit, tokenRes] = await Promise.all([loadMusicKit(), fetch("/api/apple-music/token")]);
-        if (!tokenRes.ok) throw new Error("token");
-        const { developerToken } = (await tokenRes.json()) as { developerToken: string };
+        const native = nativeAppleMusic();
+        if (native) {
+          const developerToken = await fetchDeveloperToken();
+          if (cancelled) return;
+          kit.current = { authorize: async () => (await native.authorize({ developerToken })).musicUserToken };
+          isNative.current = true;
+          setReady(true);
+          return;
+        }
+        const [MusicKit, developerToken] = await Promise.all([loadMusicKit(), fetchDeveloperToken()]);
         await MusicKit.configure({ developerToken, app: { name: "TunedIn", build: "1.0.0" } });
         if (cancelled) return;
         kit.current = MusicKit.getInstance();
@@ -130,6 +158,11 @@ export default function AppleMusicConnect({
   // all, so the message points at the real cause and not always at the person.
   async function explainFailure(thrown: unknown): Promise<string> {
     const detail = thrown instanceof Error ? thrown.message : typeof thrown === "string" ? thrown : "";
+    // In the app, iOS asks once. After a "Don't Allow" only the Settings app can change it.
+    const code = (thrown as { code?: string } | null)?.code;
+    if (code === "denied" || code === "restricted") {
+      return "Apple Music access is turned off for TunedIn. Open the Settings app, go to Apps, TunedIn, and turn on Media & Apple Music. Then try again.";
+    }
     try {
       const res = await fetch("/api/apple-music/check");
       const check = (await res.json()) as { ok?: boolean; reason?: string; appleStatus?: number | null };
@@ -189,7 +222,9 @@ export default function AppleMusicConnect({
     try {
       // Must be the first thing after the tap: this is what opens Apple's window.
       const asked = kit.current.authorize();
-      token = await Promise.race([asked, cameBackWithoutAnswer()]);
+      // The app has no separate window to get lost in, and iOS's own question makes this
+      // page look "left", so the watchdog only runs on the web.
+      token = isNative.current ? await asked : await Promise.race([asked, cameBackWithoutAnswer()]);
     } catch (err) {
       thrown = err;
       token = null;
@@ -232,7 +267,7 @@ export default function AppleMusicConnect({
       {needsConnect && button}
       {needsConnect && canAuthorize && !connected && (
         <p className="text-xs opacity-60">
-          You sign in with Apple, in Apple&apos;s own window. TunedIn only reads which songs you play, never your
+          {nativeApp ? "iOS will ask if TunedIn may use Apple Music." : "You sign in with Apple, in Apple\u2019s own window."} TunedIn only reads which songs you play, never your
           password, and needs an Apple Music subscription to read from.
           {replacesLastfm ? " This replaces your Last.fm connection, so plays are not counted twice." : ""}
         </p>
