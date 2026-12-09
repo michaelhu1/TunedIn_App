@@ -18,7 +18,7 @@ It is an installable web app (PWA), so it runs on any phone from a link with no 
 | **Friends feed** | Home shows what each friend is playing today, with a green dot for listening now, 30-second previews and one tap to open the song in Spotify. |
 | **Two maps** | *Friends*: each friend in a zone about 1 km wide, never an exact spot. *Public*: busy areas such as "12 listening around Washington Square" and the songs playing there, with nobody identified. |
 | **Charts** | Top songs and artists for NYU, each school and your friends, plus a school-vs-school leaderboard. A public version at `/nyu` works without an account. |
-| **Profiles and friend-making** | Photo, bio, prompt, genre tags, concerts and a taste match ("72%: you both play SZA"), and a list of people you might click with. |
+| **Profiles and friend-making** | Photo, bio, prompt, genre tags, concerts and a taste match ("72%: you both play SZA"), and a list of people you might click with. New accounts build their profile one short page at a time, ending with connecting their music. |
 | **Safety and control** | NYU-only sign-up by emailed code, block and report, ghost mode, a plain-language [privacy page](app/src/app/privacy/page.tsx), and account deletion that removes everything. |
 
 ## Design decisions worth reading

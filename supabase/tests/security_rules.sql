@@ -623,4 +623,13 @@ insert into public.plays (user_id, track_id, played_at, source) values ('0000000
 select count(*) as apple_plays from public.plays where source = 'apple_music';
 select position('source <> ''checkin''' in pg_get_functiondef('public.chart_top_listeners(text,int,int)'::regprocedure)) > 0
    and position('apple_music_connected_at' in pg_get_functiondef('public.admin_stats()'::regprocedure)) > 0 as patched;
+-- ---------------------------------------------------------------------------
+-- First-run setup (20261209000000_profile_setup.sql)
+-- ---------------------------------------------------------------------------
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+\echo '== 103 B can finish their own setup (1 row) but not anyone else''s (0 rows)'
+with done as (update public.profiles set setup_completed_at = now() where id = '00000000-0000-0000-0000-00000000000b' returning 1) select count(*) from done;
+with done as (update public.profiles set setup_completed_at = null where id = '00000000-0000-0000-0000-00000000000a' returning 1) select count(*) from done;
 rollback;

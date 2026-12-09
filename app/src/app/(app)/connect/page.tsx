@@ -4,11 +4,14 @@ import AppleMusicConnect from "@/components/apple-music-connect";
 import { connectPath, connectRoute, parseListeningService, type ListeningService } from "@/lib/listening-service";
 import { appleMusicEnabled } from "@/lib/sources/apple-music-token";
 import { lastfmWebAuthEnabled } from "@/lib/sources/lastfm-auth";
+import { SETUP_DONE_HREF } from "@/lib/setup-steps";
 import { createClient } from "@/lib/supabase/server";
+import SetupProgress from "@/components/setup/setup-progress";
 import ConnectSteps from "./steps";
 
-// "Connect your music". The step after picking artists during sign-up (skippable), and
-// reached later from Home and Settings. TunedIn does not play music: it reads what you
+// "Connect your music". The last page of first-run setup (src/lib/setup-steps.ts), where it
+// shows the setup progress strip and its exit finishes setup, and reached later from Home
+// and Settings. TunedIn does not play music: it reads what you
 // already stream.
 //
 // It opens with one question, "What do you listen on?", and then shows only the steps for
@@ -42,7 +45,8 @@ export default async function ConnectPage({
 }: {
   searchParams: Promise<{ on?: string; via?: string; lastfm?: string }>;
 }) {
-  const profile = await requireProfile();
+  const profile = await requireProfile({ duringSetup: true });
+  const inSetup = !profile.setupDone;
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("user_settings")
@@ -60,9 +64,23 @@ export default async function ConnectPage({
   const answer = parseListeningService(params.on);
   const asking = params.on === "choose" || (!answer && !connected);
 
+  // During setup the way out records that setup is finished; afterwards it is just Home.
+  // The setup one is a plain <a>, not <Link>: Link fetches its target ahead of the tap, and
+  // fetching /setup/done is what marks setup finished.
+  const exit = inSetup ? (
+    <a href={SETUP_DONE_HREF} className={connected ? "btn block w-full" : "underline opacity-70"}>
+      {connected ? "Finish" : "Not now"}
+    </a>
+  ) : (
+    <Link href="/home" className="underline opacity-70">
+      {connected ? "Done" : "Not now"}
+    </Link>
+  );
+
   if (asking) {
     return (
       <main className="flex flex-col gap-6">
+        {inSetup && <SetupProgress step="connect" />}
         <header>
           <h1 className="text-2xl font-bold">What do you listen on?</h1>
           <p className="mt-2 text-sm opacity-70">
@@ -83,9 +101,7 @@ export default async function ConnectPage({
           </p>
         )}
 
-        <Link href="/home" className="text-center text-sm underline opacity-70">
-          {connected ? "Done" : "Not now"}
-        </Link>
+        <div className="flex flex-col items-center text-center text-sm">{exit}</div>
       </main>
     );
   }
@@ -95,6 +111,7 @@ export default async function ConnectPage({
 
   return (
     <main className="flex flex-col gap-6">
+        {inSetup && <SetupProgress step="connect" />}
       {route === "apple-direct" ? (
         <>
           <header>
@@ -151,9 +168,7 @@ export default async function ConnectPage({
       )}
 
       <div className="flex flex-col items-center gap-3 text-sm">
-        <Link href="/home" className="underline opacity-70">
-          {connected ? "Done" : "Not now"}
-        </Link>
+        {exit}
         <Link href="/connect?on=choose" className="underline opacity-50">
           I listen on something else
         </Link>

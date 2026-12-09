@@ -52,7 +52,7 @@ export default function OnboardingForm({
       );
       return;
     }
-    router.replace("/welcome");
+    router.replace("/setup");
     router.refresh();
   }
 
