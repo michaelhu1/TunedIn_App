@@ -85,6 +85,7 @@ app/                  the Next.js app
 supabase/
   migrations/         schema, security policies, chart functions (commented for reading)
   seed.sql            40 sample students for local development
+native/               the iPhone app: a Capacitor shell around the live site (native/README.md)
 docs/PROPOSAL.md      plan, decisions and tradeoffs
 ```
 

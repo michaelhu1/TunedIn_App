@@ -120,6 +120,9 @@ way round, so someone who also sends Apple Music plays to Last.fm is not counted
 
 ## For the native app
 
+The iPhone app ([native/](../native/README.md)) does the first two points below: its
+"Connect Apple Music" button asks through iOS instead of Apple's web window.
+
 Nothing here is tied to the website. The server stores the token and does the reading, so a
 native shell only has to obtain a Music User Token and send it:
 
